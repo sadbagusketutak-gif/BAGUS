@@ -1,0 +1,206 @@
+import csv
+import os
+
+FILE_NAME = "data_mahasiswa.csv"
+
+
+# =============================
+# Class Mahasiswa (OOP)
+# =============================
+class Mahasiswa:
+    def __init__(self, nim, nama):
+        self.nim = nim
+        self.nama = nama
+        self.tugas = 0.0
+        self.uts = 0.0
+        self.uas = 0.0
+        self.presensi = []
+
+    # Lambda Function (Advance Function)
+    hitung_nilai_akhir = lambda self: (
+        0.30 * self.tugas + 0.35 * self.uts + 0.35 * self.uas
+    )
+
+    def hitung_grade(self):
+        nilai = self.hitung_nilai_akhir()
+        if nilai >= 85:
+            return "A"
+        elif nilai >= 70:
+            return "B"
+        elif nilai >= 55:
+            return "C"
+        elif nilai >= 40:
+            return "D"
+        else:
+            return "E"
+
+    def persentase_kehadiran(self):
+        if len(self.presensi) == 0:
+            return 0
+        hadir = self.presensi.count("Hadir")
+        return (hadir / len(self.presensi)) * 100
+
+
+# =============================
+# Penyimpanan Data
+# =============================
+mahasiswa_list = []
+
+
+# =============================
+# File Handling
+# =============================
+def load_data():
+    mahasiswa_list.clear()
+
+    if not os.path.exists(FILE_NAME):
+        return
+
+    with open(FILE_NAME, "r", newline="", encoding="utf-8") as file:
+        reader = csv.reader(file)
+        for row in reader:
+            if len(row) < 6:
+                continue
+
+            mhs = Mahasiswa(row[0], row[1])
+
+            try:
+                mhs.tugas = float(row[2])
+                mhs.uts = float(row[3])
+                mhs.uas = float(row[4])
+            except ValueError:
+                mhs.tugas = mhs.uts = mhs.uas = 0.0
+
+            mhs.presensi = row[5].split("|") if row[5] else []
+            mahasiswa_list.append(mhs)
+
+
+def save_data():
+    with open(FILE_NAME, "w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        for mhs in mahasiswa_list:
+            writer.writerow([
+                mhs.nim,
+                mhs.nama,
+                mhs.tugas,
+                mhs.uts,
+                mhs.uas,
+                "|".join(mhs.presensi)
+            ])
+
+
+# =============================
+# Fungsi Bantuan
+# =============================
+def cari_mahasiswa(nim):
+    for mhs in mahasiswa_list:
+        if mhs.nim == nim:
+            return mhs
+    return None
+
+
+# =============================
+# Fitur Program
+# =============================
+def tambah_mahasiswa():
+    nim = input("Masukkan NIM   : ")
+    if cari_mahasiswa(nim):
+        print("NIM sudah terdaftar!")
+        return
+
+    nama = input("Masukkan Nama  : ")
+    mahasiswa_list.append(Mahasiswa(nim, nama))
+    save_data()
+    print("Data mahasiswa berhasil ditambahkan")
+
+
+def input_nilai():
+    nim = input("Masukkan NIM mahasiswa: ")
+    mhs = cari_mahasiswa(nim)
+
+    if not mhs:
+        print("Mahasiswa tidak ditemukan")
+        return
+
+    try:
+        mhs.tugas = float(input("Nilai Tugas (0-100): "))
+        mhs.uts = float(input("Nilai UTS   (0-100): "))
+        mhs.uas = float(input("Nilai UAS   (0-100): "))
+    except ValueError:
+        print("Input nilai harus berupa angka")
+        return
+
+    save_data()
+    print("Nilai berhasil disimpan")
+
+
+def input_presensi():
+    try:
+        pertemuan = int(input("Pertemuan ke-: "))
+    except ValueError:
+        print("Input harus berupa angka")
+        return
+
+    if pertemuan % 2 == 1:
+        jenis = "Sesi Teori"
+    else:
+        jenis = "Sesi Praktikum"
+
+    print("Jenis Pertemuan:", jenis)
+
+    for mhs in mahasiswa_list:
+        status = input(f"Status {mhs.nama} (Hadir/Alpha/Izin): ")
+        mhs.presensi.append(status)
+
+    save_data()
+    print("Presensi berhasil disimpan")
+
+
+def tampilkan_laporan():
+    print("\n=== LAPORAN MAHASISWA ===")
+    print("NIM\tNama\tNilai Akhir\tGrade\tKehadiran")
+
+    for mhs in mahasiswa_list:
+        print(
+            f"{mhs.nim}\t{mhs.nama}\t"
+            f"{mhs.hitung_nilai_akhir():.2f}\t\t"
+            f"{mhs.hitung_grade()}\t"
+            f"{mhs.persentase_kehadiran():.2f}%"
+        )
+
+
+# =============================
+# Menu Utama
+# =============================
+def menu():
+    load_data()
+    while True:
+        print("\n=== MENU UTAMA ===")
+        print("1. Tambah Mahasiswa")
+        print("2. Input Nilai")
+        print("3. Input Presensi")
+        print("4. Tampilkan Laporan")
+        print("5. Keluar")
+
+        pilihan = input("Pilih menu (1-5): ")
+
+        if pilihan == "1":
+            tambah_mahasiswa()
+        elif pilihan == "2":
+            input_nilai()
+        elif pilihan == "3":
+            input_presensi()
+        elif pilihan == "4":
+            tampilkan_laporan()
+        elif pilihan == "5":
+            print("Terima kasih. Program selesai.")
+            break
+        else:
+            print("Pilihan tidak valid")
+
+
+# =============================
+# Program Utama
+# =============================
+if __name__ == "__main__":
+    menu()
